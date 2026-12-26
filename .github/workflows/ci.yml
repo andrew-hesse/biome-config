@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  presets:
+    name: Test consumers with Biome ${{ matrix.biome }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        biome: ["2.6.10", "2.6.11"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - name: Verify exports, layering and expected diagnostics
+        env:
+          BIOME_VERSION: ${{ matrix.biome }}
+        run: |
+          npx --yes --ignore-scripts --package "@biomejs/biome@$BIOME_VERSION" -- sh -ec '
+            node tests/presets.mjs
+            biome check --config-path=base.jsonc --error-on-warnings .
+          '
+
+  workflow-lint:
+    uses: andrew-hesse/workflows/.github/workflows/workflow-lint.yml@4a58f391cc16dd9899abe4c6b9f826dea412e822 # v3.10
+    permissions:
+      contents: read
