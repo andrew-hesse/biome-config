@@ -1,0 +1,5 @@
+{
+  // Layer after base in React projects. Keep hook dependencies explicit even
+  // when automatic framework detection does not see the React dependency.
+  "linter": { "rules": { "correctness": { "useExhaustiveDependencies": "error" } } }
+}

@@ -1,9 +1,9 @@
 # CLAUDE.md - `andrew-hesse/biome-config`
 
 The shared Biome preset for every JS/TS repo, consumed as a tag-pinned `github:`
-dependency (`@ahesse/biome-config`). Two entry points: `base.jsonc`
-(the universal formatter + linter baseline) and `hono.jsonc` (a small delta
-overlay for Hono/Alpine JSX). `README.md` is the full consumer guide; this file
+dependency (`@ahesse/biome-config`). Three entry points: `base.jsonc`
+(the universal formatter + linter baseline), `hono.jsonc` (Hono/Alpine JSX)
+and `react.jsonc` (hook dependencies). `README.md` is the full consumer guide; this file
 covers editing the presets.
 
 ## Editing the presets
@@ -31,10 +31,8 @@ push the tag. Consumers pick it up via Renovate or a manual dep bump. See
 
 ## Conventions
 
-- No app code, build, tests, or CI here; the artifact is the JSONC config itself.
-- No Renovate here: there are no dependencies to update. Do not add a
-  `renovate.json` extending `github>andrew-hesse/renovate`; that preset is private,
-  and Renovate cannot read a private preset from a public repo, so it would halt
-  with a config error.
+- Run `tests/presets.mjs` with each CLI in the CI matrix before release.
+  Include passing and failing consumer examples for any rule change.
+- Keep Renovate self-contained. The public repo cannot access a private preset.
 - Land changes via a `gh` PR; `main` is not branch-protected. Describe changes as
   a human dev (no AI attribution, no em-dashes).

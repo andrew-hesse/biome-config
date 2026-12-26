@@ -39,7 +39,12 @@
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
   "yaml": { "formatter": { "quoteStyle": "double" } },
   "javascript": {
-    "formatter": { "quoteStyle": "single", "jsxQuoteStyle": "double", "semicolons": "asNeeded", "trailingCommas": "all" }
+    "formatter": {
+      "quoteStyle": "single",
+      "jsxQuoteStyle": "double",
+      "semicolons": "asNeeded",
+      "trailingCommas": "all"
+    }
   },
   "linter": {
     "enabled": true,
@@ -50,9 +55,25 @@
       // builtins must use the `node:` protocol. A repo that legitimately needs
       // `any` (e.g. mapping an untyped external API) overrides noExplicitAny to
       // "off" in its own config.
-      "correctness": { "noUnusedImports": "error", "noUnusedVariables": "error" },
-      "style": { "useImportType": "error", "useExportType": "error", "useNodejsImportProtocol": "error" },
-      "suspicious": { "noExplicitAny": "error" }
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        "noUndeclaredDependencies": "error"
+      },
+      // Treat a discarded rejection as a bug. Handle it or explicitly pass the
+      // promise to a lifecycle owner such as waitUntil.
+      "nursery": { "noFloatingPromises": "error", "noMisusedPromises": "error" },
+      "security": { "noSecrets": { "level": "error", "options": { "entropyThreshold": 53 } } },
+      "style": {
+        "useImportType": "error",
+        "useExportType": "error",
+        "useNodejsImportProtocol": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noFocusedTests": "error",
+        "noSkippedTests": "error"
+      }
     }
   },
   "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } },
@@ -62,7 +83,12 @@
       // assertions on known-present fixtures, and `any` mock-casts. The high
       // bar (no `any`) still applies to everything that ships in src.
       "includes": ["**/*.test.ts", "**/*.test.tsx"],
-      "linter": { "rules": { "style": { "noNonNullAssertion": "off" }, "suspicious": { "noExplicitAny": "off" } } }
+      "linter": {
+        "rules": {
+          "style": { "noNonNullAssertion": "off" },
+          "suspicious": { "noExplicitAny": "off" }
+        }
+      }
     }
   ]
 }

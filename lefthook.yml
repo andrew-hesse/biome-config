@@ -1,3 +1,5 @@
+assert_lefthook_installed: true
+
 # Git hooks for this repo. Run `lefthook install` once after cloning to wire it
 # into .git/hooks. Requires lefthook + gitleaks on PATH
 # (`brew install lefthook gitleaks`).

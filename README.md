@@ -1,17 +1,14 @@
 # @ahesse/biome-config
 
-Shared [Biome](https://biomejs.dev) house config, used across every org's repos
-(not just cloudflare). One source of truth for the formatter style and linter
-baseline, so a change is made once here instead of copied into every repo (the
-same idea as `infra/renovate-config`, but Biome resolves `extends` from
-`node_modules`, so it ships as a dependency rather than a runtime `local>`
-preset).
+Shared [Biome](https://biomejs.dev) formatting and lint rules for JS and TS projects.
+Consumers install the release as a development dependency and compose presets in
+their root Biome config.
 
 Quoted YAML scalars use double quotes across consumers.
 
 ## Presets
 
-Two entry points, picked by stack:
+Choose layers to match the stack.
 
 - **`@ahesse/biome-config/base`** is the universal style and linter baseline for
   any stack (plain TS, CLIs, cron jobs, Astro, Next, ...). It keeps Biome's
@@ -21,25 +18,28 @@ Two entry points, picked by stack:
   off a handful of a11y/style rules that false-positive on Hono's JSX and Alpine
   attributes, and must be layered **on top of** `base` (see below).
 
+- **`@ahesse/biome-config/react`** requires exhaustive dependencies for React
+  hooks. Layer it after `base`, including in apps that also render Hono JSX.
+
 Biome does not resolve a nested `extends` when a config is pulled in through a
 package export, so the overlay cannot extend `base` itself — composition happens
 in the consuming repo by listing both presets.
 
 ## Consume it
 
-Add it as a dev dependency (pnpm git dependency, pinned to a tag):
+Add it as a dev dependency (pnpm git dependency, with a major range and a committed lockfile):
 
 ```jsonc
 // package.json
 {
   "devDependencies": {
-    "@ahesse/biome-config": "github:andrew-hesse/biome-config#v1.7.0"
+    "@ahesse/biome-config": "github:andrew-hesse/biome-config#semver:^2.0.0"
   }
 }
 ```
 
 Then reduce the repo's Biome config to the extend (plus any genuinely
-unavoidable per-repo override below it). Non-Hono repos use `base` alone:
+unavoidable per-repo override below it). Start with `base` alone.
 
 ```jsonc
 // biome.jsonc
@@ -159,27 +159,38 @@ widths) rather than a config complaint. The parse diagnostic is printed, but at
 the top of the output, above the flood of format errors it causes. Rename the
 file to `biome.jsonc` if a comment is worth having.
 
-## What it sets
+## Migrating to v2
 
-`base`: the Biome formatter (single quotes, no semicolons, trailing commas,
-2-space indent, 100 columns), the recommended linter plus a stricter "high bar"
-(`useImportType`/`useExportType`, `noUnusedImports`/`noUnusedVariables`,
-`useNodejsImportProtocol`, and `noExplicitAny` all as errors), import organizing,
-a test-file `noNonNullAssertion` override, and `files.includes` that excludes
-build output, generated files, CSS (Tailwind owns it), and SVG. A repo that
-legitimately needs `any` overrides `noExplicitAny` to `off` in its own config.
+Run `pnpm exec biome check --error-on-warnings .` after upgrading. Keep the
+flag in the project's lint script. Fix formatting and import order with
+`pnpm exec biome check --write .` and review the diff. Avoid blanket unsafe fixes.
 
-`hono`: a delta overlay (layered after `base`) that switches off
-`useShorthandFunctionType`, `noSvgWithoutTitle`, `useSemanticElements`, and
-`useFocusableInteractive` for Hono + Alpine. Nothing else - it relies on `base`
-for the formatter and linter baseline.
+- The base keeps the existing formatter and recommended rules. It rejects
+  unused imports and variables, untyped `any`, missing type-only imports or
+  exports, and Node builtins without `node:`. Tests retain their narrow
+  allowances for mock casts and non-null assertions.
+- Declare imports directly. Handle discarded promises by awaiting them,
+  returning them or explicitly handling rejection in the background. A bare
+  `void` cannot handle errors. Check async callbacks used in sync positions.
+- Remove focused or disabled tests. Explain a genuinely conditional Playwright
+  skip at the call site with a narrow suppression.
+- The secret rule uses an entropy threshold of 53 to reduce false positives on
+  paths and ordinary strings. Use synthetic fixtures, never real credentials.
+  Check remaining findings with redaction and explain false positives inline.
+  Keep Gitleaks in the commit and CI checks.
+- Hono retains its four exceptions for declaration merging and Alpine JSX.
+  React code must include all captured values in hook dependency arrays.
 
-## Release
+## Test and release
 
-Bump `version` in `package.json` and tag:
+Run the consumer tests with each CLI version in the CI matrix. The suite copies
+only exported package files into a temporary Git repo, runs the real CLI and
+checks both passing inputs and expected failures.
 
-```bash
-git tag v1.6.0 && git push origin v1.6.0
+```sh
+npx --yes --ignore-scripts --package @biomejs/biome@2.6.11 -- node tests/presets.mjs
 ```
 
-Consumers pick it up on their next Renovate bump or a manual dependency update.
+Bump `version` in `package.json`. Use a major for newly blocking rules. Tag
+the tested merge commit after the PR passes and push the matching tag, for
+example `v2.0.0`. Consumers update the range and refresh their lockfiles.
